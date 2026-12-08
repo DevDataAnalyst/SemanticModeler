@@ -68,7 +68,7 @@ Without an API key, the app still produces a complete, valid model and the full 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py          # "Try it with the sample files" loads samples/
-pytest -q                     # 22 tests
+pytest -q                     # 25 tests
 ```
 
 Set `GEMINI_API_KEY` (or paste a key in the sidebar) to try the AI button.

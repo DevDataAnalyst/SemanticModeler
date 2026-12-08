@@ -16,7 +16,7 @@ def read(path, **kw):
 
 def build(paths, dictionary=True):
     tables = [t for p in paths for t in read(p)]
-    dss = [profile.profile_table(t) for t in tables]
+    dss = spec.unique_dataset_names([profile.profile_table(t) for t in tables])
     m = spec.from_profiles(dss, profile.find_relationships(dss))
     if dictionary:
         spec.apply_dictionary_names(m)
@@ -163,3 +163,30 @@ def test_flags_report_formats():
     md, csv_text = flags.to_markdown(m, fl), flags.to_csv(fl)
     assert md.startswith("# Semantic Modeler flags") and "## customers" in md
     assert csv_text.splitlines()[0].startswith("severity,code,title")
+
+
+def test_duplicate_headers_flagged_and_read_apart():
+    t = readers.read_file("dup.csv", b"id,value,value\n1,a,x\n2,b,y\n")[0]
+    m = spec.from_profiles(spec.unique_dataset_names([profile.profile_table(t)]), [])
+    assert [f.name for f in m.datasets[0].fields] == ["id", "value", "value_2"]
+    assert ("NAME_DUPLICATE", "value_2") in {(f.code, f.field) for f in flags.compute(m)}
+    fields = ossie_out.build(m)["datasets"][0]["fields"]
+    assert [f["expression"]["sql"] for f in fields] == ["id", '"value"', "value_2"]
+
+
+def test_same_dataset_names_get_unique_before_joins():
+    a = readers.read_file("orders.csv", b"order_id,customer_id\n1,10\n2,11\n")[0]
+    b = readers.read_file("orders.tsv", b"customer_id\tname\n10\tAnn\n11\tBob\n")[0]
+    dss = spec.unique_dataset_names([profile.profile_table(a), profile.profile_table(b)])
+    assert [d.name for d in dss] == ["orders", "orders_2"]
+    m = spec.from_profiles(dss, profile.find_relationships(dss))
+    rels = ossie_out.build(m)["relationships"]
+    assert [(r["from"], r["to"]) for r in rels] == [("orders", "orders_2")]
+    with pytest.raises(ValueError):
+        spec.from_profiles([profile.profile_table(a), profile.profile_table(a)], [])
+
+
+def test_row_count_is_count_star():
+    m = build([os.path.join(HERE, "samples", "sls_ord_hdr.csv")])
+    counts = [x for x in ossie_out.build(m)["metrics"] if x["name"].endswith("_count")]
+    assert counts and all(x["expression"]["sql"] == "COUNT(*)" for x in counts)

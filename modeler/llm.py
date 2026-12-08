@@ -151,7 +151,8 @@ Rules:
 - "name": a clear snake_case business name (2-4 words, no abbreviations, no table prefix). Only when "name" is needed.
 - "description": one factual sentence on what the column holds, with units, codes or formats visible in the samples. \
 Do not speculate beyond the evidence; say "Probably ..." when unsure.
-- "synonyms": 2-5 lower-case words a business user might type for this column. Always give them for needed columns.
+- "synonyms": REQUIRED for every column you return: a list of 2-5 lower-case words or short phrases a business \
+user might type for this column (e.g. for order_date: "purchase date", "ordered on"). Never an empty list.
 - "dataset_description": one or two sentences on what one row is (the grain) and what population the file covers. \
 Only when the dataset needs it.
 - Never invent columns. Use the given column ids.

@@ -58,11 +58,19 @@ class ModelSpec:
         return next((d for d in self.datasets if d.profile.name == name), None)
 
 
+def unique_dataset_names(datasets: list[Dataset]) -> list[Dataset]:
+    """Give every dataset a unique name. Call before find_relationships, which refers to datasets by name."""
+    for d, n in zip(datasets, naming.unique([d.name for d in datasets])):
+        d.name = n
+    return datasets
+
+
 def from_profiles(datasets: list[Dataset], rels: list[Relationship], name: str | None = None) -> ModelSpec:
-    names = naming.unique([d.name for d in datasets])
+    names = [d.name for d in datasets]
+    if len(set(names)) != len(names):
+        raise ValueError("dataset names repeat; call unique_dataset_names() before find_relationships()")
     specs = []
     for d, n in zip(datasets, names):
-        d.name = n
         specs.append(DatasetSpec(
             profile=d, name=n, primary_key=list(d.primary_key),
             fields=[FieldSpec(idx=c.idx, name=c.field, datatype=c.datatype, role=c.role) for c in d.columns]))

@@ -46,7 +46,7 @@ def build(model: ModelSpec, flags: list[Flag] | None = None) -> dict:
             if not f.include:
                 continue
             c = p.columns[f.idx]
-            physical = c.original or f.name
+            physical = c.physical or f.name    # repeated or missing header: the field name stands in
             fd: dict = {"name": f.name, "expression": {"sql": naming.sql_ident(physical)}}
             if f.datatype:
                 fd["datatype"] = f.datatype
@@ -61,6 +61,7 @@ def build(model: ModelSpec, flags: list[Flag] | None = None) -> dict:
                 fd["ai_context"] = {"synonyms": list(dict.fromkeys(s.strip() for s in f.synonyms if s.strip()))}
             fd["nonportable_extensions"] = _ext({
                 "original_column": c.original if c.original != f.name else None,
+                "duplicate_header": bool(c.duplicate_of is not None) or None,
                 "role": f.role, "name_source": f.source,
                 "null_pct": round(c.null_pct, 2), "distinct_pct": round(c.distinct_pct, 2),
                 "date_format": c.date_format, "possible_pii": c.pii})
@@ -84,12 +85,10 @@ def build(model: ModelSpec, flags: list[Flag] | None = None) -> dict:
                                              "profiled_rows": len(t.df), "has_header": t.has_header})
         datasets.append(ds)
 
-        if model.row_count_metrics:
-            target = f"{d.name}.{ds['primary_key'][0]}" if len(ds.get("primary_key", [])) == 1 else None
-            metrics.append({"name": f"{d.name}_count",
-                            "expression": {"sql": f"COUNT({target})" if target else "COUNT(*)"},
+        if model.row_count_metrics:   # COUNT(*): a nullable or edited key must not undercount rows
+            metrics.append({"name": f"{d.name}_count", "expression": {"sql": "COUNT(*)"},
                             "description": f"Number of {d.name} rows.", "datatype": "Integer",
-                            **({} if target else {"nonportable_extensions": _ext({"dataset": d.name})})})
+                            "nonportable_extensions": _ext({"dataset": d.name})})
         if model.sum_metrics:
             for f in d.fields:
                 if f.include and f.role == "measure" and f.datatype in ("Integer", "Decimal", "Float") \

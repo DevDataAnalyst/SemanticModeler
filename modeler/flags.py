@@ -79,6 +79,10 @@ def compute(model: ModelSpec) -> list[Flag]:
             elif naming.is_generic(c.original) and (naming.is_generic(name) or name == naming.snake(c.original)):
                 add("NAME_MISSING", "error", name, f"Header '{c.original}' is a placeholder. Samples: {_s(c.samples)}",
                     "Give it a meaningful name.")
+            if c.duplicate_of is not None:
+                add("NAME_DUPLICATE", "error", name, f"Header '{c.original}' repeats column {c.duplicate_of + 1}, so SQL "
+                    f"cannot tell them apart. The model reads it as '{name}' until the source is renamed.",
+                    "Rename the column in the source file (and here), or untick it.")
             if name.lower() in seen:
                 add("NAME_DUPLICATE", "error", name, f"Two fields are named '{name}'.", "Rename one of them.")
             seen[name.lower()] = name

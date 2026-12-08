@@ -15,7 +15,7 @@ import streamlit as st
 from modeler import flags as flagmod
 from modeler import llm, naming, ossie_out, readers
 from modeler.profile import ROLES, TYPES, find_relationships, profile_table
-from modeler.spec import ModelSpec, apply_dictionary_names, from_profiles
+from modeler.spec import ModelSpec, apply_dictionary_names, from_profiles, unique_dataset_names
 
 st.set_page_config(page_title="Semantic Modeler", page_icon="🧩", layout="wide")
 ss = st.session_state
@@ -99,7 +99,7 @@ if ss.get("sig") != sig:
                 tables += readers.read_file(name, data, opts)
             except Exception as e:  # noqa: BLE001 - show any reader error next to the file
                 errors.append(f"**{name}**: {e}")
-        profiles = [profile_table(t) for t in tables]
+        profiles = unique_dataset_names([profile_table(t) for t in tables])
         model = from_profiles(profiles, find_relationships(profiles))
         if use_dictionary:
             apply_dictionary_names(model)

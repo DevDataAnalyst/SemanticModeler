@@ -70,6 +70,12 @@ class Column:
     ambiguous: list = field(default_factory=list)   # reasons the type is unclear
     pii: str | None = None
     expansion: str | None = None   # dictionary name suggestion
+    duplicate_of: int | None = None  # idx of the earlier column with the same header
+
+    @property
+    def physical(self) -> str | None:
+        """The source column to read, or None when the header is missing or repeats an earlier one."""
+        return self.original if self.original and self.duplicate_of is None else None
 
     @property
     def null_pct(self) -> float:
@@ -224,10 +230,14 @@ def profile_table(t: Table) -> Dataset:
         fields.append(base)
     fields = naming.unique(fields)
     cols = []
+    first_seen: dict[str, int] = {}
     for i, (h, f) in enumerate(zip(t.headers, fields)):
         s = t.df.iloc[:, i]
         vals = _clean(s)
         c = Column(idx=i, original=h, field=f, rows=len(s), nulls=len(s) - len(vals))
+        if h:
+            c.duplicate_of = first_seen.get(h.casefold())
+            first_seen.setdefault(h.casefold(), i)
         texty = vals.map(lambda v: v if isinstance(v, str) else str(v))
         c.distinct = int(texty.nunique())
         c.unique = c.distinct == len(vals) and len(vals) > 0
