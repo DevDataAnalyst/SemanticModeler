@@ -1,0 +1,10 @@
+Semantic Modeler
+Copyright (c) 2026 DevDataAnalyst. Licensed under the MIT License (see LICENSE).
+
+modeler/ossie/validator.py is copied from Ontology Studio (github.com/DevDataAnalyst/OntologyStudio,
+MIT, same author), modules/ossie/validator.py at commit 01e8c24.
+
+modeler/ossie/schemas/ holds the Apache Ossie JSON schemas (Apache License, Version 2.0; see
+modeler/ossie/schemas/LICENSE and modeler/ossie/schemas/NOTICE).
+
+The JSON repair in modeler/llm.py parse_json() follows Ontology Studio's modules/llm_enrich.py.

@@ -1,0 +1,21 @@
+command: ["streamlit", "run", "app.py"]
+
+env:
+  # Gemini API key from Google AI Studio, stored as a Databricks secret and added to the app
+  # as a Secret resource with resource key "gemini-key" (Can read). Leave the resource out to run without AI.
+  - name: GEMINI_API_KEY
+    valueFrom: gemini-key
+  # gemini | databricks | off. "databricks" uses a model serving endpoint instead of Google
+  # (for workspaces that cannot reach generativelanguage.googleapis.com).
+  - name: LLM_BACKEND
+    value: "gemini"
+  - name: GEMINI_MODEL
+    value: "gemini-3.5-flash-lite"
+  # Requests per minute the app allows itself (free tier limits are per Google Cloud project).
+  - name: GEMINI_RPM
+    value: "10"
+  # Used only when LLM_BACKEND is "databricks" (add the endpoint as a Serving endpoint resource, Can query).
+  - name: DATABRICKS_LLM_ENDPOINT
+    value: "databricks-meta-llama-3-3-70b-instruct"
+  - name: STREAMLIT_SERVER_MAX_UPLOAD_SIZE
+    value: "200"
